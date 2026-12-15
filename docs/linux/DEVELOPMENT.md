@@ -8,7 +8,7 @@
 
 ```sh
 sudo apt update
-sudo apt install build-essential pkg-config clang cmake libssl-dev libgtk-4-dev libwebkitgtk-6.0-dev libgstreamer1.0-dev desktop-file-utils dpkg-dev python3
+sudo apt install build-essential pkg-config clang cmake libssl-dev libgtk-4-dev libwebkitgtk-6.0-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev desktop-file-utils dpkg-dev python3
 pnpm --dir clients/web install --frozen-lockfile
 bash clients/linux/package.sh
 (cd test/distribution && sha256sum -c hentai-park_0.16.1-1_amd64.deb.sha256)

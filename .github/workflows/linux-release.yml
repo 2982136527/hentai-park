@@ -40,7 +40,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates curl build-essential \
             pkg-config clang cmake libssl-dev libgtk-4-dev libwebkitgtk-6.0-dev \
-            libgstreamer1.0-dev desktop-file-utils dpkg-dev python3 \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev desktop-file-utils dpkg-dev python3 \
             dbus-x11 xvfb xauth xdotool gstreamer1.0-tools fonts-dejavu-core
       - uses: actions/checkout@v4
         with:
