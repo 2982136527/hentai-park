@@ -40,7 +40,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates curl build-essential \
             pkg-config clang cmake libssl-dev libgtk-4-dev libwebkitgtk-6.0-dev \
-            libgstreamer1.0-dev desktop-file-utils dpkg-dev python3 rustup \
+            libgstreamer1.0-dev desktop-file-utils dpkg-dev python3 \
             dbus-x11 xvfb xauth xdotool gstreamer1.0-tools fonts-dejavu-core
       - uses: actions/checkout@v4
         with:
@@ -50,9 +50,10 @@ jobs:
           node-version-file: clients/web/.nvmrc
       - name: Prepare Rust and shared runtime
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          dirname "$(rustup which cargo)" >> "$GITHUB_PATH"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          source "$HOME/.cargo/env"
+          rustc --version
           npm install --global pnpm@10.33.2
           pnpm --dir clients/web --filter @hentai-park/source-runner... install --frozen-lockfile
           node clients/web/scripts/build-polyfills.mjs clients/web/assets/runtime/polyfills.js
