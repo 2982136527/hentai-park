@@ -29,6 +29,15 @@ install -m644 assets/runtime/park_runtime.js "$shared/runtime/"
 node clients/web/scripts/build-polyfills.mjs "$shared/runtime/park_polyfills.js"
 desktop-file-validate "$stage/usr/share/applications/$app_id.desktop"
 
+# Keep the runtime floor at the newest GLIBC symbol the binary actually needs.
+glibc=$(objdump -T "$stage/usr/bin/hentai-park" |
+    sed -n 's/.*GLIBC_\([0-9][0-9.]*\).*/\1/p' |
+    sort -V | tail -n 1)
+if [[ ! $glibc =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+    echo "could not determine the required glibc version" >&2
+    exit 1
+fi
+
 cat > "$stage/DEBIAN/control" <<EOF
 Package: hentai-park
 Version: $version
@@ -36,7 +45,8 @@ Architecture: $arch
 Maintainer: HentaiPark contributors
 Section: graphics
 Priority: optional
-Depends: libc6 (>= 2.43), libgtk-4-1 (>= 4.12), libwebkitgtk-6.0-4, libgstreamer1.0-0, gstreamer1.0-gtk4, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-pulseaudio, ca-certificates
+Depends: libc6 (>= $glibc), libgtk-4-1 (>= 4.12), libwebkitgtk-6.0-4, libgstreamer1.0-0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-pulseaudio, ca-certificates
+Recommends: gstreamer1.0-gtk4
 Description: Native GTK client for HentaiPark
  Browse source plugins and manage a local library.
 EOF

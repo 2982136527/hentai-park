@@ -34,7 +34,7 @@ For Windows, choose the x64 or ARM64 installer or portable ZIP for your device. 
 
 ## Linux
 
-The GTK preview supports browsing, reading and downloads. It uses GStreamer for playback and WebKitGTK for site sign-in. Only a locally built `.deb` on Ubuntu 26.04 x86_64 has been tested. Other distributions, architectures and full desktop feature parity remain unverified. See [build instructions and limits](../../linux/DEVELOPMENT.md).
+The GTK preview supports browsing, reading and downloads. It uses GStreamer for playback and WebKitGTK for site sign-in. Ubuntu 24.04 LTS and 26.04 LTS x86_64 are supported: release packages are built on 24.04, while 26.04 gets an install-and-startup smoke test. Without the `gstreamer1.0-gtk4` package, 24.04 falls back to software video output (appsink frames uploaded as memory textures, with CPU decoding and scaling); with it, the zero-copy path is preferred. Supported codecs depend on the installed GStreamer plugins (for example H.264/AAC via libav; HEVC requires a suitable decoder). Other distributions, architectures and full desktop feature parity remain unverified. See [build instructions and limits](../../linux/DEVELOPMENT.md).
 
 ## Web
 

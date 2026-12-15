@@ -20,6 +20,14 @@ static LOG: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 static DEBUG: AtomicBool = AtomicBool::new(false);
 static NEXT: AtomicBool = AtomicBool::new(false);
 static KEEP: AtomicBool = AtomicBool::new(false);
+const MEDIA_ELEMENTS: [&str; 6] = [
+    "playbin3",
+    "gtk4paintablesink",
+    "videoconvert",
+    "videoscale",
+    "capsfilter",
+    "appsink",
+];
 enum Command {
     Entry(String),
     Preferences(bool, bool),
@@ -85,6 +93,26 @@ fn safe_line(line: &str) -> Option<serde_json::Value> {
     }
     let row: serde_json::Value = serde_json::from_str(line).ok()?;
     let time = row["time"].as_u64()?;
+    if row["event"] == "media" {
+        let mut out = json!({"event":"media","time":time});
+        if row["stage"] == "software" && row["outcome"] == "started" {
+            out["stage"] = json!("software");
+            out["outcome"] = json!("started");
+            return Some(out);
+        }
+        if row["code"] == "UNSUPPORTED" {
+            out["code"] = json!("UNSUPPORTED");
+            if let Some(missing) = row["missing"].as_array() {
+                let names = missing
+                    .iter()
+                    .map(|value| value.as_str().filter(|name| MEDIA_ELEMENTS.contains(name)))
+                    .collect::<Option<Vec<_>>>()?;
+                out["missing"] = json!(names);
+            }
+            return Some(out);
+        }
+        return None;
+    }
     let mut out = json!({"event":"source","time":time});
     if row["event"] != "source" {
         return None;
@@ -283,6 +311,14 @@ pub fn timing(duration: Duration, current: bool, ok: bool) {
     }
 }
 
+pub fn software_video() {
+    entry(json!({"event":"media","stage":"software","outcome":"started"}));
+}
+
+pub fn video_sink_missing(missing: &[&'static str]) {
+    entry(json!({"event":"media","code":"UNSUPPORTED","missing":missing}));
+}
+
 pub fn record(error: &SourceFailure) {
     use SourceFailure::*;
     let code = match error {
@@ -421,4 +457,31 @@ pub fn controls(body: &gtk::Box, win: &gtk::Window, app: &App, status: &gtk::Lab
         });
     });
     body.append(&export);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_line;
+
+    #[test]
+    fn media_entries_keep_only_known_elements() {
+        let valid = r#"{"event":"media","code":"UNSUPPORTED","missing":["appsink","videoconvert"],"time":1}"#;
+        let value = safe_line(valid).expect("valid media entry");
+        assert_eq!(value["code"], "UNSUPPORTED");
+        assert_eq!(value["missing"][0], "appsink");
+        assert_eq!(value["missing"][1], "videoconvert");
+
+        let rejected =
+            r#"{"event":"media","code":"UNSUPPORTED","missing":["appsink","evil"],"time":1}"#;
+        assert!(safe_line(rejected).is_none());
+
+        let software = r#"{"event":"media","stage":"software","outcome":"started","time":1}"#;
+        assert_eq!(
+            safe_line(software).expect("software fallback entry")["stage"],
+            "software"
+        );
+
+        let unknown = r#"{"event":"media","stage":"paintable","outcome":"started","time":1}"#;
+        assert!(safe_line(unknown).is_none());
+    }
 }

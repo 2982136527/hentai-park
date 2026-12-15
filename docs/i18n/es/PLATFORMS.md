@@ -34,7 +34,7 @@ En Windows, elige el instalador o el ZIP portátil para x64 o ARM64 según tu di
 
 ## Linux
 
-La versión preliminar GTK permite explorar, leer y descargar. Usa GStreamer para la reproducción y WebKitGTK para iniciar sesión. Solo se ha probado un `.deb` compilado localmente en Ubuntu 26.04 x86_64. Quedan por verificar otras distribuciones, arquitecturas y la paridad funcional de escritorio. Consulta la [guía de compilación y limitaciones](../../linux/DEVELOPMENT.md).
+La versión preliminar GTK permite explorar, leer y descargar. Usa GStreamer para la reproducción y WebKitGTK para iniciar sesión. Se admiten Ubuntu 24.04 LTS y 26.04 LTS x86_64: los paquetes de publicación se compilan en 24.04 y 26.04 solo ejecuta una prueba de instalación y arranque. Sin el paquete `gstreamer1.0-gtk4`, 24.04 usa automáticamente la salida de vídeo por software (fotogramas de appsink subidos como texturas en memoria, con decodificación y escalado por CPU); con él se prefiere la ruta de copia cero. Los códecs disponibles dependen de los complementos GStreamer instalados (por ejemplo, H.264/AAC mediante libav; HEVC requiere un decodificador adecuado). Quedan por verificar otras distribuciones, arquitecturas y la paridad funcional de escritorio. Consulta la [guía de compilación y limitaciones](../../linux/DEVELOPMENT.md).
 
 ## Web
 
