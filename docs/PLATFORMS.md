@@ -44,7 +44,7 @@ macOS 12 及以上可试用通用 ZIP，支持 Apple 芯片与 Intel。体验包
 
 ## Linux
 
-可使用 GTK 桌面预览版浏览、阅读和下载，播放依赖 GStreamer，站点登录使用 WebKitGTK。仅在 Ubuntu 26.04 x86_64 上验证过本地构建的 `.deb`。其他发行版、架构和完整桌面功能仍待验证。见[构建与限制](linux/DEVELOPMENT.md)。
+可使用 GTK 桌面预览版浏览、阅读和下载，播放依赖 GStreamer，站点登录使用 WebKitGTK。支持 Ubuntu 24.04 LTS 与 26.04 LTS x86_64：发布包以 24.04 为构建基线，26.04 做安装与启动冒烟。24.04 没有 `gstreamer1.0-gtk4` 时，视频自动使用软件回退（解码帧上传为内存纹理，由 CPU 解码和缩放）；安装该包后优先使用零拷贝输出。可播编码取决于已安装的 GStreamer 解码器，例如 H.264/AAC 由 libav 提供，HEVC 需要相应插件。其他发行版、架构和完整桌面功能仍待验证。见[构建与限制](linux/DEVELOPMENT.md)。
 
 ## Web
 

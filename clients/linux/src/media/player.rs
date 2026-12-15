@@ -1,4 +1,4 @@
-use super::{child, downloads, live, voice, App};
+use super::{child, downloads, frames::SoftwareVideo, live, voice, App};
 use gst::prelude::*;
 use gtk::{gdk, gio, glib, prelude::*};
 use park_ffi::{
@@ -113,6 +113,8 @@ struct Player {
     captions: Option<Rc<voice::Captions>>,
     next: Option<Box<dyn Fn()>>,
     pipeline: gst::Element,
+    picture: gtk::Picture,
+    software: Option<SoftwareVideo>,
     status: gtk::Label,
     clock: gtk::Label,
     seek: gtk::Scale,
@@ -183,6 +185,9 @@ impl Player {
             gio::spawn_blocking(move || drop(route));
         }
         let _ = self.pipeline.set_state(gst::State::Null);
+        if let Some(software) = &self.software {
+            software.clear();
+        }
         self.playing.set(false);
         self.toggle.set_sensitive(false);
         self.seek.set_sensitive(false);
@@ -369,10 +374,16 @@ impl Player {
     fn seek_to(&self, seconds: u64) -> bool {
         self.pipeline
             .seek_simple(
-                gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT,
+                gst::SeekFlags::FLUSH | gst::SeekFlags::ACCURATE,
                 gst::ClockTime::from_seconds(seconds),
             )
             .is_ok()
+    }
+
+    fn render_frame(&self) {
+        if let Some(software) = &self.software {
+            software.render(&self.picture);
+        }
     }
 
     fn tick(&self) {
@@ -494,21 +505,39 @@ pub(super) fn mount(
         outer.append(&gtk::Label::new(Some(&app.tr("加载失败"))));
         return;
     }
-    let (Ok(pipeline), Ok(sink)) = (
-        gst::ElementFactory::make("playbin3").build(),
-        gst::ElementFactory::make("gtk4paintablesink").build(),
-    ) else {
+    let Ok(pipeline) = gst::ElementFactory::make("playbin3").build() else {
+        crate::diagnostics::video_sink_missing(&["playbin3"]);
         outer.append(&gtk::Label::new(Some(
             &app.tr("该媒体暂不支持，请在原站打开"),
         )));
         return;
     };
     let controls = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let picture = gtk::Picture::for_paintable(&sink.property::<gdk::Paintable>("paintable"));
+    let picture = gtk::Picture::new();
     picture.set_vexpand(true);
     picture.set_hexpand(true);
     picture.set_can_shrink(true);
-    pipeline.set_property("video-sink", &sink);
+    let software = match gst::ElementFactory::make("gtk4paintablesink").build() {
+        Ok(sink) => {
+            picture.set_paintable(Some(&sink.property::<gdk::Paintable>("paintable")));
+            pipeline.set_property("video-sink", &sink);
+            None
+        }
+        Err(_) => match SoftwareVideo::build() {
+            Ok(software) => {
+                pipeline.set_property("video-sink", software.element());
+                crate::diagnostics::software_video();
+                Some(software)
+            }
+            Err(error) => {
+                crate::diagnostics::video_sink_missing(&error.missing);
+                outer.append(&gtk::Label::new(Some(
+                    &app.tr("该媒体暂不支持，请在原站打开"),
+                )));
+                return;
+            }
+        },
+    };
     let toggle = gtk::Button::with_label(&app.tr("播放"));
     let full = gtk::Button::with_label(&app.tr("全屏"));
     let retry = gtk::Button::with_label(&app.tr("重试"));
@@ -545,6 +574,8 @@ pub(super) fn mount(
         captions,
         next,
         pipeline,
+        picture,
+        software,
         status,
         clock,
         seek: seek.clone(),
@@ -625,6 +656,16 @@ pub(super) fn mount(
         glib::Propagation::Stop
     });
     outer.add_controller(keys);
+    if player.software.is_some() {
+        let weak = Rc::downgrade(&player);
+        glib::timeout_add_local(Duration::from_millis(16), move || {
+            let Some(p) = weak.upgrade().filter(|p| !p.closed.get()) else {
+                return glib::ControlFlow::Break;
+            };
+            p.render_frame();
+            glib::ControlFlow::Continue
+        });
+    }
     let weak = Rc::downgrade(&player);
     glib::timeout_add_local(Duration::from_millis(200), move || {
         let Some(p) = weak.upgrade().filter(|p| !p.closed.get()) else {

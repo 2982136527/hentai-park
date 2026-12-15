@@ -26,7 +26,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    container: ubuntu:26.04
+    container: ubuntu:24.04
     timeout-minutes: 60
     defaults:
       run:
@@ -40,7 +40,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates curl build-essential \
             pkg-config clang cmake libssl-dev libgtk-4-dev libwebkitgtk-6.0-dev \
-            libgstreamer1.0-dev desktop-file-utils dpkg-dev python3 rustup \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev desktop-file-utils dpkg-dev python3 \
             dbus-x11 xvfb xauth xdotool gstreamer1.0-tools fonts-dejavu-core
       - uses: actions/checkout@v4
         with:
@@ -50,9 +50,10 @@ jobs:
           node-version-file: clients/web/.nvmrc
       - name: Prepare Rust and shared runtime
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          dirname "$(rustup which cargo)" >> "$GITHUB_PATH"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          source "$HOME/.cargo/env"
+          rustc --version
           npm install --global pnpm@10.33.2
           pnpm --dir clients/web --filter @hentai-park/source-runner... install --frozen-lockfile
           node clients/web/scripts/build-polyfills.mjs clients/web/assets/runtime/polyfills.js
@@ -72,7 +73,10 @@ jobs:
           bash clients/linux/verify-package.sh test/distribution "$VERSION"
           apt-get install -y --no-install-recommends ./test/distribution/*.deb
           test "$(hentai-park --version)" = "HentaiPark $VERSION"
-          gst-inspect-1.0 gtk4paintablesink
+          gst-inspect-1.0 playbin3
+          gst-inspect-1.0 appsink
+          gst-inspect-1.0 videoconvert
+          gst-inspect-1.0 videoscale
           gst-inspect-1.0 avdec_h264
       - name: Start installed GTK app with a clean user profile
         run: |
@@ -99,3 +103,38 @@ jobs:
             test/distribution/*.deb.sha256
           if-no-files-found: error
           retention-days: 7
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution-linux-amd64
+          path: test/distribution
+      - name: Install the 24.04-built package
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates dbus-x11 xvfb xauth xdotool fonts-dejavu-core
+          apt-get install -y --no-install-recommends ./test/distribution/*.deb
+          version=$(dpkg-deb -f test/distribution/*.deb Version)
+          test "$(hentai-park --version)" = "HentaiPark ${version%-*}"
+      - name: Start installed GTK app with a clean user profile
+        run: |
+          useradd --create-home parkcheck
+          cd /tmp
+          runuser -u parkcheck -- env GSK_RENDERER=cairo GDK_BACKEND=x11 \
+            dbus-run-session -- xvfb-run -a bash -euc '
+              hentai-park &
+              pid=$!
+              trap "kill $pid 2>/dev/null || true" EXIT
+              timeout 45 xdotool search --sync --all --onlyvisible --pid "$pid" --name HentaiPark
+              for i in {1..60}; do
+                kill -0 "$pid"
+                if test -s "$HOME/.local/share/hentai-park/park/sources.json"; then exit 0; fi
+                sleep 1
+              done
+              exit 1
+            '

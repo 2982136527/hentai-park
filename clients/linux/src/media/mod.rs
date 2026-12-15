@@ -1,4 +1,5 @@
 mod downloads;
+mod frames;
 mod live;
 mod mpris;
 mod player;

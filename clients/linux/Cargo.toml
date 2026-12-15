@@ -12,6 +12,8 @@ park-domain = { path = "../../native/park-domain" }
 gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
 webkit6 = { version = "0.6", features = ["v2_42"] }
 gst = { package = "gstreamer", version = "0.25" }
+gstreamer-app = "0.25"
+gstreamer-video = "0.25"
 futures-channel = "0.3"
 futures-util = "0.3"
 url = "2"

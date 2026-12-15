@@ -34,7 +34,7 @@ Windows 提供 x64 與 ARM64 安裝程式及可攜式 ZIP。 可攜版 ZIP 解�
 
 ## Linux
 
-GTK 預覽版可瀏覽、閱讀與下載，使用 GStreamer 播放及 WebKitGTK 登入。僅驗證過 Ubuntu 26.04 x86_64 本機建置的 `.deb`，其他發行版、架構與完整桌面功能仍待驗證。見[建置與限制](../../linux/DEVELOPMENT.md)。
+GTK 預覽版可瀏覽、閱讀與下載，使用 GStreamer 播放及 WebKitGTK 登入。支援 Ubuntu 24.04 LTS 與 26.04 LTS x86_64：發行包以 24.04 為建置基線，26.04 做安裝與啟動冒煙測試。24.04 沒有 `gstreamer1.0-gtk4` 時，影片會自動改用軟體回退（解碼影格上傳為記憶體紋理，由 CPU 解碼與縮放）；安裝該套件後優先使用零拷貝輸出。可播放的編碼取決於已安裝的 GStreamer 解碼器，例如 H.264/AAC 由 libav 提供，HEVC 需要相應外掛。其他發行版、架構與完整桌面功能仍待驗證。見[建置與限制](../../linux/DEVELOPMENT.md)。
 
 ## Web
 

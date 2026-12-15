@@ -21,7 +21,7 @@ gradle -p clients/android :app:assembleRelease
 
 ### Linux
 
-在 Ubuntu 26.04 x86_64 上安装开发依赖后，运行 `bash clients/linux/package.sh`。打包使用 `clients/linux/Cargo.toml` 中的应用版本，流水线核对它与 `pubspec.yaml` 一致。见 [Linux 构建与验证](linux/DEVELOPMENT.md)。
+在 Ubuntu 24.04 LTS x86_64（发布构建基线）或 26.04 LTS x86_64 上安装开发依赖后，运行 `bash clients/linux/package.sh`。打包使用 `clients/linux/Cargo.toml` 中的应用版本，流水线核对它与 `pubspec.yaml` 一致。见 [Linux 构建与验证](linux/DEVELOPMENT.md)。
 
 ### iPhone、iPad 与 macOS
 
